@@ -12,7 +12,7 @@
 CTrade trade;
 
 //--- Trading and risk
-input string InpTradeSymbol       = "XAUUSD"; // Set to broker's exact symbol, e.g. XAUUSD.a
+input string InpTradeSymbol       = "XAUUSDm"; // Deriv gold symbol confirmed by user
 input ENUM_TIMEFRAMES InpTimeframe = PERIOD_M5;
 input double InpRiskPercent       = 0.5;       // Equity risk per trade
 input double InpRewardRisk        = 1.0;       // 1:1 reward/risk
