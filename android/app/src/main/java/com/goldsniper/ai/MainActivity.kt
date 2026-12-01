@@ -109,7 +109,9 @@ class MainActivity : Activity() {
     }
 
     private fun request(path: String, method: String): JSONObject {
-        val (base, secret) = connection() ?: throw IllegalArgumentException("Enter bridge address and access token.")
+        val base = prefs.getString("address", "")?.trim()?.trimEnd('/') ?: ""
+        val secret = prefs.getString("token", "")?.trim() ?: ""
+        if (!base.startsWith("https://") || secret.isBlank()) throw IllegalArgumentException("Enter bridge address and access token.")
         val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 10000
