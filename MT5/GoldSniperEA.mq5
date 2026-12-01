@@ -64,7 +64,7 @@ void WriteRemoteStatus()
    int h = FileOpen("GoldSniperAI.status.json", FILE_WRITE|FILE_TXT|FILE_COMMON|FILE_SHARE_READ|FILE_SHARE_WRITE);
    if(h == INVALID_HANDLE) return;
    string state = tradingEnabled ? "enabled" : "disabled";
-   string json = StringFormat("{\\"ea_loaded\\":true,\\"trading_enabled\\":%s,\\"symbol\\":\\"%s\\",\\"timeframe\\":\\"%s\\",\\"risk_percent\\":%.2f,\\"server_time\\":\\"%s\\"}",
+   string json = StringFormat("{\"ea_loaded\":true,\"trading_enabled\":%s,\"symbol\":\"%s\",\"timeframe\":\"%s\",\"risk_percent\":%.2f,\"server_time\":\"%s\"}",
                               tradingEnabled ? "true" : "false", InpTradeSymbol,
                               EnumToString(InpTimeframe), InpRiskPercent,
                               TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS));
