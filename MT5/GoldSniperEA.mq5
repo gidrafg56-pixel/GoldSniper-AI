@@ -20,6 +20,7 @@ input ulong  InpMagicNumber       = 20261202;
 input int    InpMaxSpreadPoints   = 100;       // 0 disables spread filter
 input int    InpDeviationPoints  = 30;
 input bool   InpOneTradePerDay   = true;
+input bool   InpStartEnabled      = false;      // Safe default: wait for phone/app enable command
 input bool   InpAllowBuy         = true;
 input bool   InpAllowSell        = true;
 
@@ -43,6 +44,33 @@ int hRSI = INVALID_HANDLE;
 int hADX = INVALID_HANDLE;
 int hATR = INVALID_HANDLE;
 datetime lastBarTime = 0;
+bool tradingEnabled = false;
+
+// Phone bridge: command/status files live in MT5 Common\\Files.
+void ProcessRemoteCommand()
+{
+   int h = FileOpen("GoldSniperAI.command", FILE_READ|FILE_TXT|FILE_COMMON|FILE_SHARE_READ|FILE_SHARE_WRITE);
+   if(h != INVALID_HANDLE)
+   {
+      string command = FileReadString(h);
+      FileClose(h);
+      if(command == "ENABLE") tradingEnabled = true;
+      else if(command == "DISABLE") tradingEnabled = false;
+   }
+}
+
+void WriteRemoteStatus()
+{
+   int h = FileOpen("GoldSniperAI.status.json", FILE_WRITE|FILE_TXT|FILE_COMMON|FILE_SHARE_READ|FILE_SHARE_WRITE);
+   if(h == INVALID_HANDLE) return;
+   string state = tradingEnabled ? "enabled" : "disabled";
+   string json = StringFormat("{\\"ea_loaded\\":true,\\"trading_enabled\\":%s,\\"symbol\\":\\"%s\\",\\"timeframe\\":\\"%s\\",\\"risk_percent\\":%.2f,\\"server_time\\":\\"%s\\"}",
+                              tradingEnabled ? "true" : "false", InpTradeSymbol,
+                              EnumToString(InpTimeframe), InpRiskPercent,
+                              TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS));
+   FileWriteString(h, json);
+   FileClose(h);
+}
 
 bool GetValue(const int handle, const int buffer, const int shift, double &value)
 {
@@ -173,7 +201,7 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   trade.SetExpertMagicNumber(InpMagicNumber);
+   tradingEnabled = InpStartEnabled;\n   ProcessRemoteCommand();\n   WriteRemoteStatus();\n\n   trade.SetExpertMagicNumber(InpMagicNumber);
    trade.SetDeviationInPoints(InpDeviationPoints);
    trade.SetTypeFillingBySymbol(InpTradeSymbol);
    Print("GoldSniper AI initialized for ", InpTradeSymbol,
