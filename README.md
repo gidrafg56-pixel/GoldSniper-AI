@@ -53,3 +53,24 @@ The EA is portable MQL5 source, but it needs a working MT5 terminal environment.
 - Android controller app
 
 The remote-control service and Android app are not included yet. The EA alone does not provide phone-based remote control.
+
+
+## Deriv MT5 compatibility
+
+This project targets Deriv MT5. Deriv confirms that MQL5 Expert Advisors run in its desktop trading terminal; they do not run inside the Deriv/MT5 mobile app or web terminal. The phone controller planned for this project will send remote commands to the computer/VPS where the EA is running; it will not make the EA execute locally on Android.
+
+Before enabling the EA, confirm the exact gold symbol in your own Deriv MT5 Market Watch. Right-click the gold instrument and open **Specification**. Symbol names and trading conditions can vary by account and instrument. The EA's `InpTradeSymbol` must match the exact Market Watch name.
+
+Check these Deriv symbol details before demo testing:
+- Exact symbol name (for example, XAUUSD or a broker-specific variant)
+- Minimum volume and volume step
+- Contract size and tick value
+- Minimum stop distance
+- Current spread and trading hours
+
+The EA reads minimum volume, volume step, point size, stop distance, and profit/loss estimates from the connected MT5 symbol at runtime. It skips a trade when its minimum-volume check indicates the minimum lot would exceed the configured risk budget. A 0.5% risk setting is a target, not a guarantee of exact realised loss; gaps, slippage, and execution conditions can change results.
+
+Deriv's own guidance recommends understanding the EA and testing it on a demo account first. See:
+- [Deriv MT5 platform](https://deriv.com/trading-platforms/deriv-mt5)
+- [Deriv trading specifications](https://deriv.com/trading-specifications)
+- [Deriv Expert Advisor guidance](https://deriv.com/terms-and-conditions/trading-terms)
