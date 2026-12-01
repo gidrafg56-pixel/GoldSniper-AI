@@ -101,3 +101,19 @@ For access away from home, install and sign in to Tailscale on both the Windows 
 - The laptop, MT5 terminal, internet connection, bridge window and Tailscale must remain running for remote control.
 - This is a first control bridge, not a native Android APK and not a cloud service. The phone uses its browser and can add the page to its home screen.
 - The EA source has not yet been compiled or backtested. Test on a Deriv demo account before considering live use. No profit target or win rate is guaranteed.
+
+
+## Native Android controller project
+
+The `android/` folder contains the first native Android controller app (Kotlin, minimum Android 6.0). It connects to the Windows bridge over a private HTTPS address and provides START EA, STOP NEW TRADES and status refresh controls. It does not run MetaTrader or the trading EA on the phone.
+
+### Build the APK with GitHub Actions
+1. Open the repository's **Actions** tab.
+2. Select **Build GoldSniper Android APK**.
+3. If no run has started, choose **Run workflow**.
+4. Open the completed run and download the `GoldSniper-AI-debug-apk` artifact. Extract the ZIP to get `app-debug.apk`.
+5. Install the APK on Android. Android may ask you to allow installation from that source.
+
+The app requires the Windows bridge to be running and a private HTTPS Tailscale Serve address. Paste that address and the bridge's private token into the app. Never publish the token or expose the bridge to the public internet.
+
+This is an initial debug build, not a Play Store-signed release. Validate it with a Deriv demo account before any live use.
