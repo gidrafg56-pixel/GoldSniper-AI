@@ -74,3 +74,30 @@ Deriv's own guidance recommends understanding the EA and testing it on a demo ac
 - [Deriv MT5 platform](https://deriv.com/trading-platforms/deriv-mt5)
 - [Deriv trading specifications](https://deriv.com/trading-specifications)
 - [Deriv Expert Advisor guidance](https://deriv.com/terms-and-conditions/trading-terms)
+
+
+## Remote phone control (first bridge version)
+
+The `RemoteControl` folder contains a small Windows companion server and phone-friendly control page. It uses only Python's standard library.
+
+### What it does
+- Sends START / STOP NEW TRADES commands to the EA through MT5's shared Common\Files folder.
+- Displays whether the EA is loaded, whether new entries are enabled, the configured symbol, timeframe and risk.
+- Uses a randomly generated bearer token stored in `RemoteControl/control.token` on first launch.
+- The server binds to `127.0.0.1` only. Do not change it to listen publicly.
+
+### Windows setup
+1. Install Python 3 on the laptop if it is not already installed.
+2. Copy or clone this repository onto the Windows laptop.
+3. Open `RemoteControl` and double-click `start_bridge.bat`. Keep its window open. It prints the access token; keep that token private.
+4. In MT5, compile the latest `MT5/GoldSniperEA.mq5` in MetaEditor and attach it to an XAUUSDm M5 chart. Enable Algo Trading. The EA starts disabled unless an ENABLE command is present.
+5. On the same laptop, open `http://127.0.0.1:8765` and enter the token to verify the page.
+
+### Phone access over a private network
+For access away from home, install and sign in to Tailscale on both the Windows laptop and Android phone using the same private tailnet. Use Tailscale Serve to publish the local port 8765 to your tailnet over HTTPS, following Tailscale's current Serve instructions. Then open the private HTTPS address shown by Tailscale on the phone and enter the token. Do not use public port forwarding or expose this server directly to the internet.
+
+### Important safety notes
+- STOP NEW TRADES prevents new entries; it does not close an open trade. Existing stop-loss and take-profit orders remain with the broker.
+- The laptop, MT5 terminal, internet connection, bridge window and Tailscale must remain running for remote control.
+- This is a first control bridge, not a native Android APK and not a cloud service. The phone uses its browser and can add the page to its home screen.
+- The EA source has not yet been compiled or backtested. Test on a Deriv demo account before considering live use. No profit target or win rate is guaranteed.
