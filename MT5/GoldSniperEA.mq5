@@ -63,12 +63,12 @@ bool ResolveTradeSymbol()
       return false;
    }
 
-   int total = SymbolsTotal(true);
+   int total = SymbolsTotal(false);
    int bestScore = -1;
    string best = "";
    for(int i = 0; i < total; ++i)
    {
-      string name = SymbolName(i, true);
+      string name = SymbolName(i, false);
       string upper = name;
       StringToUpper(upper);
       int score = -1;
