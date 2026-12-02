@@ -12,7 +12,7 @@
 CTrade trade;
 
 //--- Trading and risk
-input string InpTradeSymbol       = "XAUUSDm"; // Deriv gold symbol confirmed by user
+input string InpTradeSymbol       = "";        // Blank = auto-detect broker gold symbol; or enter exact symbol
 input ENUM_TIMEFRAMES InpTimeframe = PERIOD_M5;
 input double InpRiskPercent       = 0.5;       // Equity risk per trade
 input double InpRewardRisk        = 1.0;       // 1:1 reward/risk
@@ -45,6 +45,56 @@ int hADX = INVALID_HANDLE;
 int hATR = INVALID_HANDLE;
 datetime lastBarTime = 0;
 bool tradingEnabled = false;
+string TradeSymbol = "";
+
+// Resolve the broker's gold symbol. An explicit input always takes priority.
+// Automatic mode checks common gold names and broker suffix/prefix variants.
+bool ResolveTradeSymbol()
+{
+   string requested = TradeSymbol;
+   if(StringLen(requested) > 0)
+   {
+      if(SymbolSelect(requested, true))
+      {
+         TradeSymbol = requested;
+         return true;
+      }
+      Print("Configured symbol not available: ", requested);
+      return false;
+   }
+
+   int total = SymbolsTotal(false);
+   int bestScore = -1;
+   string best = "";
+   for(int i = 0; i < total; ++i)
+   {
+      string name = SymbolName(i, false);
+      string upper = name;
+      StringToUpper(upper);
+      int score = -1;
+
+      if(upper == "XAUUSD") score = 100;
+      else if(upper == "GOLD") score = 95;
+      else if(StringFind(upper, "XAUUSD") >= 0) score = 90;
+      else if(StringFind(upper, "GOLD") >= 0) score = 80;
+
+      if(score > bestScore)
+      {
+         bestScore = score;
+         best = name;
+      }
+   }
+
+   if(best == "" || !SymbolSelect(best, true))
+   {
+      Print("No gold symbol found. Set TradeSymbol to the exact Market Watch symbol.");
+      return false;
+   }
+   TradeSymbol = best;
+   Print("Automatically selected broker gold symbol: ", TradeSymbol);
+   return true;
+}
+
 
 // Phone bridge: command/status files live in MT5 Common\\Files.
 void ProcessRemoteCommand()
@@ -66,7 +116,7 @@ void WriteRemoteStatus()
    if(h == INVALID_HANDLE) return;
    string state = tradingEnabled ? "enabled" : "disabled";
    string json = StringFormat("{\"ea_loaded\":true,\"trading_enabled\":%s,\"symbol\":\"%s\",\"timeframe\":\"%s\",\"risk_percent\":%.2f,\"server_time\":\"%s\"}",
-                              tradingEnabled ? "true" : "false", InpTradeSymbol,
+                              tradingEnabled ? "true" : "false", TradeSymbol,
                               EnumToString(InpTimeframe), InpRiskPercent,
                               TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS));
    FileWriteString(h, json);
@@ -85,7 +135,7 @@ bool GetValue(const int handle, const int buffer, const int shift, double &value
 
 bool IsNewBar()
 {
-   datetime t = iTime(InpTradeSymbol, InpTimeframe, 0);
+   datetime t = iTime(TradeSymbol, InpTimeframe, 0);
    if(t <= 0 || t == lastBarTime)
       return false;
    lastBarTime = t;
@@ -98,7 +148,7 @@ bool HasOurPosition()
    {
       ulong ticket = PositionGetTicket(i);
       if(ticket == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) == InpTradeSymbol &&
+      if(PositionGetString(POSITION_SYMBOL) == TradeSymbol &&
          (ulong)PositionGetInteger(POSITION_MAGIC) == InpMagicNumber)
          return true;
    }
@@ -118,7 +168,7 @@ bool TradedToday()
    {
       ulong deal = HistoryDealGetTicket(i);
       if(deal == 0) continue;
-      if(HistoryDealGetString(deal, DEAL_SYMBOL) != InpTradeSymbol) continue;
+      if(HistoryDealGetString(deal, DEAL_SYMBOL) != TradeSymbol) continue;
       if((ulong)HistoryDealGetInteger(deal, DEAL_MAGIC) != InpMagicNumber) continue;
       if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(deal, DEAL_ENTRY) == DEAL_ENTRY_IN)
          return true;
@@ -128,9 +178,9 @@ bool TradedToday()
 
 double NormalizeVolume(double volume)
 {
-   double vmin = SymbolInfoDouble(InpTradeSymbol, SYMBOL_VOLUME_MIN);
-   double vmax = SymbolInfoDouble(InpTradeSymbol, SYMBOL_VOLUME_MAX);
-   double step = SymbolInfoDouble(InpTradeSymbol, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_MIN);
+   double vmax = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_MAX);
+   double step = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_STEP);
    if(step <= 0.0) return 0.0;
    volume = MathMin(vmax, volume);
    volume = MathFloor(volume / step + 1e-9) * step;
@@ -153,19 +203,19 @@ double CalculateSafeVolume(const ENUM_ORDER_TYPE orderType,
    if(riskMoney <= 0.0) return 0.0;
 
    double oneLotProfit = 0.0;
-   if(!OrderCalcProfit(orderType, InpTradeSymbol, 1.0, entry, stopLoss, oneLotProfit))
+   if(!OrderCalcProfit(orderType, TradeSymbol, 1.0, entry, stopLoss, oneLotProfit))
       return 0.0;
    double oneLotLoss = MathAbs(oneLotProfit);
    if(oneLotLoss <= 0.0) return 0.0;
 
    double rawVolume = riskMoney / oneLotLoss;
    double volume = NormalizeVolume(rawVolume);
-   double minVolume = SymbolInfoDouble(InpTradeSymbol, SYMBOL_VOLUME_MIN);
+   double minVolume = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_MIN);
    if(volume < minVolume || volume <= 0.0)
       return 0.0;
 
    double minLotProfit = 0.0;
-   if(!OrderCalcProfit(orderType, InpTradeSymbol, minVolume, entry, stopLoss, minLotProfit))
+   if(!OrderCalcProfit(orderType, TradeSymbol, minVolume, entry, stopLoss, minLotProfit))
       return 0.0;
    if(MathAbs(minLotProfit) > riskMoney)
       return 0.0;
@@ -181,18 +231,15 @@ int OnInit()
       Print("Invalid risk or stop settings. Risk must be >0 and <=2%.");
       return INIT_PARAMETERS_INCORRECT;
    }
-   if(!SymbolSelect(InpTradeSymbol, true))
-   {
-      Print("Could not select symbol: ", InpTradeSymbol);
+   if(!ResolveTradeSymbol())
       return INIT_FAILED;
-   }
 
-   hFast   = iMA(InpTradeSymbol, InpTimeframe, InpFastEMA, 0, MODE_EMA, PRICE_CLOSE);
-   hMedium = iMA(InpTradeSymbol, InpTimeframe, InpMediumEMA, 0, MODE_EMA, PRICE_CLOSE);
-   hSlow   = iMA(InpTradeSymbol, InpTimeframe, InpSlowEMA, 0, MODE_EMA, PRICE_CLOSE);
-   hRSI    = iRSI(InpTradeSymbol, InpTimeframe, InpRSIPeriod, PRICE_CLOSE);
-   hADX    = iADX(InpTradeSymbol, InpTimeframe, InpADXPeriod);
-   hATR    = iATR(InpTradeSymbol, InpTimeframe, InpATRPeriod);
+   hFast   = iMA(TradeSymbol, InpTimeframe, InpFastEMA, 0, MODE_EMA, PRICE_CLOSE);
+   hMedium = iMA(TradeSymbol, InpTimeframe, InpMediumEMA, 0, MODE_EMA, PRICE_CLOSE);
+   hSlow   = iMA(TradeSymbol, InpTimeframe, InpSlowEMA, 0, MODE_EMA, PRICE_CLOSE);
+   hRSI    = iRSI(TradeSymbol, InpTimeframe, InpRSIPeriod, PRICE_CLOSE);
+   hADX    = iADX(TradeSymbol, InpTimeframe, InpADXPeriod);
+   hATR    = iATR(TradeSymbol, InpTimeframe, InpATRPeriod);
 
    if(hFast == INVALID_HANDLE || hMedium == INVALID_HANDLE ||
       hSlow == INVALID_HANDLE || hRSI == INVALID_HANDLE ||
@@ -209,8 +256,8 @@ int OnInit()
 
    trade.SetExpertMagicNumber(InpMagicNumber);
    trade.SetDeviationInPoints(InpDeviationPoints);
-   trade.SetTypeFillingBySymbol(InpTradeSymbol);
-   Print("GoldSniper AI initialized for ", InpTradeSymbol,
+   trade.SetTypeFillingBySymbol(TradeSymbol);
+   Print("GoldSniper AI initialized for ", TradeSymbol,
          " on ", EnumToString(InpTimeframe),
          ". Auto-trading is subject to terminal permissions.");
    return INIT_SUCCEEDED;
@@ -237,7 +284,7 @@ void OnTick()
 {
    ProcessRemoteCommand();
    if(!tradingEnabled) return;
-   if(_Symbol != InpTradeSymbol && !SymbolSelect(InpTradeSymbol, true))
+   if(_Symbol != TradeSymbol && !SymbolSelect(TradeSymbol, true))
       return;
    if(!IsNewBar()) return;
    if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) ||
@@ -247,10 +294,10 @@ void OnTick()
    if(HasOurPosition() || TradedToday()) return;
 
    MqlTick tick;
-   if(!SymbolInfoTick(InpTradeSymbol, tick)) return;
+   if(!SymbolInfoTick(TradeSymbol, tick)) return;
 
-   double point = SymbolInfoDouble(InpTradeSymbol, SYMBOL_POINT);
-   int digits = (int)SymbolInfoInteger(InpTradeSymbol, SYMBOL_DIGITS);
+   double point = SymbolInfoDouble(TradeSymbol, SYMBOL_POINT);
+   int digits = (int)SymbolInfoInteger(TradeSymbol, SYMBOL_DIGITS);
    if(point <= 0.0) return;
    if(InpMaxSpreadPoints > 0)
    {
@@ -270,7 +317,7 @@ void OnTick()
 
    if(atr <= 0.0 || adx < InpMinADX) return;
 
-   double close1 = iClose(InpTradeSymbol, InpTimeframe, 1);
+   double close1 = iClose(TradeSymbol, InpTimeframe, 1);
    if(close1 <= 0.0) return;
 
    bool buySignal = InpAllowBuy && emaFast > emaMedium &&
@@ -283,7 +330,7 @@ void OnTick()
    if(!buySignal && !sellSignal) return;
 
    double stopDistance = atr * InpATRStopMultiplier;
-   double minStop = (double)SymbolInfoInteger(InpTradeSymbol, SYMBOL_TRADE_STOPS_LEVEL) * point;
+   double minStop = (double)SymbolInfoInteger(TradeSymbol, SYMBOL_TRADE_STOPS_LEVEL) * point;
    stopDistance = MathMax(stopDistance, minStop + 2.0 * point);
 
    if(buySignal)
@@ -297,7 +344,7 @@ void OnTick()
          Print("BUY skipped: minimum volume would exceed the risk budget.");
          return;
       }
-      if(!trade.Buy(volume, InpTradeSymbol, 0.0, sl, tp, "GoldSniper AI BUY"))
+      if(!trade.Buy(volume, TradeSymbol, 0.0, sl, tp, "GoldSniper AI BUY"))
          Print("BUY failed: ", trade.ResultRetcodeDescription());
    }
    else if(sellSignal)
@@ -311,7 +358,7 @@ void OnTick()
          Print("SELL skipped: minimum volume would exceed the risk budget.");
          return;
       }
-      if(!trade.Sell(volume, InpTradeSymbol, 0.0, sl, tp, "GoldSniper AI SELL"))
+      if(!trade.Sell(volume, TradeSymbol, 0.0, sl, tp, "GoldSniper AI SELL"))
          Print("SELL failed: ", trade.ResultRetcodeDescription());
    }
 }
