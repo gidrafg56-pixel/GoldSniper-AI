@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         root.addView(scroll, ViewGroup.LayoutParams(-1, -1))
 
         content.addView(label("GoldSniper AI", 28, Color.WHITE))
-        content.addView(label("Deriv MT5 · XAUUSDm remote control", 14, 0xFFB7C5D8.toInt()))
+        content.addView(label("Multi-broker MetaTrader 5 remote control", 14, 0xFFB7C5D8.toInt()))
         content.addView(label("Bridge address (private HTTPS address)", 14, Color.WHITE))
         address = EditText(this).apply {
             hint = "https://your-device.tailnet.ts.net"
@@ -169,6 +169,8 @@ class MainActivity : Activity() {
                 val mt5 = current.optJSONObject("mt5")
                 runOnUiThread {
                     if (mt5 != null) details.text =
+                        "Broker: ${mt5.optString("broker", "Unknown")}\n" +
+                        "MT5 server: ${mt5.optString("server", "Unknown")}\n" +
                         "EA loaded: ${mt5.optBoolean("ea_loaded")}\n" +
                         "New trades: ${if (mt5.optBoolean("trading_enabled")) "ENABLED" else "STOPPED"}\n" +
                         "Symbol: ${mt5.optString("symbol")} · ${mt5.optString("timeframe")}"
