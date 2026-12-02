@@ -51,7 +51,7 @@ string TradeSymbol = "";
 // Automatic mode checks common gold names and broker suffix/prefix variants.
 bool ResolveTradeSymbol()
 {
-   string requested = TradeSymbol;
+   string requested = InpTradeSymbol;
    if(StringLen(requested) > 0)
    {
       if(SymbolSelect(requested, true))
@@ -87,7 +87,7 @@ bool ResolveTradeSymbol()
 
    if(best == "" || !SymbolSelect(best, true))
    {
-      Print("No gold symbol found. Set TradeSymbol to the exact Market Watch symbol.");
+      Print("No gold symbol found. Set InpTradeSymbol to the exact Market Watch symbol.");
       return false;
    }
    TradeSymbol = best;
