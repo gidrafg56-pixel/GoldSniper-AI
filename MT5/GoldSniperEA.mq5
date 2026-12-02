@@ -54,6 +54,7 @@ void ProcessRemoteCommand()
    {
       string command = FileReadString(h);
       FileClose(h);
+      FileDelete("GoldSniperAI.command", FILE_COMMON);
       if(command == "ENABLE") tradingEnabled = true;
       else if(command == "DISABLE") tradingEnabled = false;
    }
@@ -201,7 +202,12 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   tradingEnabled = InpStartEnabled;\n   ProcessRemoteCommand();\n   WriteRemoteStatus();\n\n   trade.SetExpertMagicNumber(InpMagicNumber);
+   tradingEnabled = InpStartEnabled;
+   ProcessRemoteCommand();
+   EventSetTimer(2);
+   WriteRemoteStatus();
+
+   trade.SetExpertMagicNumber(InpMagicNumber);
    trade.SetDeviationInPoints(InpDeviationPoints);
    trade.SetTypeFillingBySymbol(InpTradeSymbol);
    Print("GoldSniper AI initialized for ", InpTradeSymbol,
@@ -212,6 +218,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
    if(hFast != INVALID_HANDLE) IndicatorRelease(hFast);
    if(hMedium != INVALID_HANDLE) IndicatorRelease(hMedium);
    if(hSlow != INVALID_HANDLE) IndicatorRelease(hSlow);
@@ -220,8 +227,16 @@ void OnDeinit(const int reason)
    if(hATR != INVALID_HANDLE) IndicatorRelease(hATR);
 }
 
+void OnTimer()
+{
+   ProcessRemoteCommand();
+   WriteRemoteStatus();
+}
+
 void OnTick()
 {
+   ProcessRemoteCommand();
+   if(!tradingEnabled) return;
    if(_Symbol != InpTradeSymbol && !SymbolSelect(InpTradeSymbol, true))
       return;
    if(!IsNewBar()) return;
