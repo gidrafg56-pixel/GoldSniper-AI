@@ -141,6 +141,8 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     status.text = if (mt5 == null) "Bridge connected · waiting for EA" else "EA status received"
                     details.text = if (mt5 == null) result.optString("message") else
+                        "Broker: ${mt5.optString("broker", "Unknown")}\n" +
+                        "MT5 server: ${mt5.optString("server", "Unknown")}\n" +
                         "EA loaded: ${mt5.optBoolean("ea_loaded")}\n" +
                         "New trades: ${if (mt5.optBoolean("trading_enabled")) "ENABLED" else "STOPPED"}\n" +
                         "Symbol: ${mt5.optString("symbol")}\n" +
