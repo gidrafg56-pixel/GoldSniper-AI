@@ -21,9 +21,9 @@ The first EA source is in `MT5/GoldSniperEA.mq5`. It has **not yet been compiled
 
 No strategy can guarantee profits or turn a small account into a target balance. Gold can move sharply, and minimum lots, spreads, commissions, and slippage can make a 0.5% risk target impossible on a very small account.
 
-## Broker symbol
+## Multi-broker MT5 support
 
-Default symbol is `XAUUSD`. Some brokers use a suffix or another name, such as `XAUUSD.a` or `GOLD`. Set `InpTradeSymbol` to the exact gold symbol shown in Market Watch.
+The EA is designed for MetaTrader 5 brokers and does not require a Deriv-specific API. Leave `InpTradeSymbol` blank to search the broker's available symbol catalogue for common gold names (`XAUUSD`, `GOLD`, and suffix/prefix variants). If automatic selection chooses the wrong instrument or the broker uses an unusual name, set `InpTradeSymbol` to the exact symbol shown in Market Watch. The EA reports the connected broker company and MT5 server to the phone controller. Broker symbol specifications, spreads, minimum volume, execution policies, and trading hours still vary; test separately on each broker's demo account. This does not support MT4 or non-MT5 platforms.
 
 The daily trade limit uses the broker server's date/time.
 
@@ -55,11 +55,11 @@ The EA is portable MQL5 source, but it needs a working MT5 terminal environment.
 The remote-control service and Android app are not included yet. The EA alone does not provide phone-based remote control.
 
 
-## Deriv MT5 compatibility
+## Broker compatibility
 
-This project targets Deriv MT5. Deriv confirms that MQL5 Expert Advisors run in its desktop trading terminal; they do not run inside the Deriv/MT5 mobile app or web terminal. The phone controller planned for this project will send remote commands to the computer/VPS where the EA is running; it will not make the EA execute locally on Android.
+This project targets MetaTrader 5 desktop terminals from supported brokers. Expert Advisors run in the MT5 terminal on a compatible computer or VPS; they do not execute inside the MT5 mobile app. The phone controller sends remote commands to the computer/VPS where the EA is running; it does not run the EA locally on Android.
 
-Before enabling the EA, confirm the exact gold symbol in your own Deriv MT5 Market Watch. Right-click the gold instrument and open **Specification**. Symbol names and trading conditions can vary by account and instrument. The EA's `InpTradeSymbol` must match the exact Market Watch name.
+Before enabling the EA, confirm the gold instrument and its specification in that broker's MT5 Market Watch. Right-click the gold instrument and open **Specification**. Symbol names and trading conditions can vary by account and instrument. The EA's `InpTradeSymbol` must match the exact Market Watch name.
 
 Check these Deriv symbol details before demo testing:
 - Exact symbol name (for example, XAUUSD or a broker-specific variant)
@@ -70,10 +70,7 @@ Check these Deriv symbol details before demo testing:
 
 The EA reads minimum volume, volume step, point size, stop distance, and profit/loss estimates from the connected MT5 symbol at runtime. It skips a trade when its minimum-volume check indicates the minimum lot would exceed the configured risk budget. A 0.5% risk setting is a target, not a guarantee of exact realised loss; gaps, slippage, and execution conditions can change results.
 
-Deriv's own guidance recommends understanding the EA and testing it on a demo account first. See:
-- [Deriv MT5 platform](https://deriv.com/trading-platforms/deriv-mt5)
-- [Deriv trading specifications](https://deriv.com/trading-specifications)
-- [Deriv Expert Advisor guidance](https://deriv.com/terms-and-conditions/trading-terms)
+Read the chosen broker's MT5 documentation and contract specifications. Always test on that broker's demo account first.
 
 
 ## Remote phone control (first bridge version)
@@ -90,7 +87,7 @@ The `RemoteControl` folder contains a small Windows companion server and phone-f
 1. Install Python 3 on the laptop if it is not already installed.
 2. Copy or clone this repository onto the Windows laptop.
 3. Open `RemoteControl` and double-click `start_bridge.bat`. Keep its window open. It prints the access token; keep that token private.
-4. In MT5, compile the latest `MT5/GoldSniperEA.mq5` in MetaEditor and attach it to an XAUUSDm M5 chart. Enable Algo Trading. The EA starts disabled unless an ENABLE command is present.
+4. In the selected broker's MT5 terminal, compile the latest `MT5/GoldSniperEA.mq5` in MetaEditor and attach it to a chart for the detected gold instrument. Leave `InpTradeSymbol` blank for auto-detection or enter the exact Market Watch symbol. Select M5 and enable Algo Trading. The EA starts disabled unless an ENABLE command is present.
 5. On the same laptop, open `http://127.0.0.1:8765` and enter the token to verify the page.
 
 ### Phone access over a private network
@@ -117,3 +114,8 @@ The `android/` folder contains the first native Android controller app (Kotlin, 
 The app requires the Windows bridge to be running and a private HTTPS Tailscale Serve address. Paste that address and the bridge's private token into the app. Never publish the token or expose the bridge to the public internet.
 
 This is an initial debug build, not a Play Store-signed release. Validate it with a Deriv demo account before any live use.
+
+
+## Multiple brokers and terminals
+
+The EA source and Android controller are broker-neutral for MT5. The controller displays the broker company and server reported by the running EA. The current bridge uses one shared MT5 Common\Files command/status channel, so treat it as controlling one active EA/terminal connection at a time on a computer. To switch brokers, attach the EA to the chosen broker's MT5 terminal and confirm its broker/server in the app. Separate simultaneous terminals require isolated command/status channels and separate bridge instances; that isolation is a future enhancement, not something this version claims to provide.
